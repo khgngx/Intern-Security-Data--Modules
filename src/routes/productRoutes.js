@@ -24,18 +24,27 @@ const productFields = (optional) => {
       .withMessage('SKU chỉ gồm chữ in hoa, số và dấu gạch ngang'),
     field(body('category')).isMongoId().withMessage('Category không hợp lệ'),
     field(body('price')).isFloat({ min: 0 }).withMessage('Giá phải >= 0').toFloat(),
-    body('stock').optional().isInt({ min: 0 }).withMessage('Tồn kho phải là số nguyên >= 0').toInt(),
+    body('stock').optional().isInt({ min: 0, max: 2147483647 }).withMessage('Tồn kho phải là số nguyên >= 0').toInt(),
     body('status').optional().isIn(STATUSES).withMessage(`Status phải thuộc: ${STATUSES.join(', ')}`),
   ];
 };
 
 const listQuery = [
-  query('page').optional().isInt({ min: 1 }).withMessage('page phải là số nguyên >= 1'),
+  query('page').optional().isInt({ min: 1, max: 100000 }).withMessage('page phải là số nguyên từ 1-100000'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit phải trong khoảng 1-100'),
   query('category').optional().isMongoId().withMessage('category không hợp lệ'),
   query('status').optional().isIn(STATUSES).withMessage(`status phải thuộc: ${STATUSES.join(', ')}`),
   query('minPrice').optional().isFloat({ min: 0 }).withMessage('minPrice phải >= 0'),
-  query('maxPrice').optional().isFloat({ min: 0 }).withMessage('maxPrice phải >= 0'),
+  query('maxPrice')
+    .optional()
+    .isFloat({ min: 0 })
+    .withMessage('maxPrice phải >= 0')
+    .custom((value, { req }) => {
+      if (req.query.minPrice !== undefined && Number(value) < Number(req.query.minPrice)) {
+        throw new Error('maxPrice phải >= minPrice');
+      }
+      return true;
+    }),
   query('q').optional().isString().trim().isLength({ min: 1, max: 100 }),
   query('sort')
     .optional()

@@ -5,8 +5,10 @@ const AppError = require('../utils/AppError');
 
 // Allow-list: clients must never set isDeleted, _id or timestamps (mass assignment).
 const WRITABLE_FIELDS = ['name', 'sku', 'category', 'price', 'stock', 'status'];
-const pickWritable = (body) =>
-  Object.fromEntries(WRITABLE_FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+const pickWritable = (body) => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return {};
+  return Object.fromEntries(WRITABLE_FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+};
 
 const assertCategoryExists = async (categoryId) => {
   if (!(await Category.exists({ _id: categoryId }))) throw new AppError(400, 'Danh mục không tồn tại');
@@ -61,6 +63,7 @@ exports.getProductById = async (req, res) => {
 
 exports.updateProduct = async (req, res) => {
   const data = pickWritable(req.body);
+  if (Object.keys(data).length === 0) throw new AppError(400, 'Không có trường hợp lệ để cập nhật');
   if (data.category) await assertCategoryExists(data.category);
 
   const product = await Product.findOneAndUpdate(
@@ -75,7 +78,7 @@ exports.updateProduct = async (req, res) => {
 exports.deleteProduct = async (req, res) => {
   const product = await Product.findOneAndUpdate(
     { _id: req.params.id, isDeleted: false },
-    { isDeleted: true, status: 'inactive' },
+    { $set: { isDeleted: true, status: 'inactive' } },
     { returnDocument: 'after' }
   );
   if (!product) throw new AppError(404, 'Không tìm thấy sản phẩm');

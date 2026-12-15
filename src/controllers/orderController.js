@@ -4,7 +4,7 @@ const Order = require('../models/Order');
 const AppError = require('../utils/AppError');
 
 exports.createOrder = async (req, res) => {
-  const { productId, quantity } = req.body;
+  const { productId, quantity } = req.body || {};
   const session = await mongoose.startSession();
 
   try {

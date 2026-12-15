@@ -11,7 +11,7 @@ router.post(
   authenticate,
   [
     body('productId').isMongoId().withMessage('productId không hợp lệ'),
-    body('quantity').isInt({ min: 1 }).withMessage('quantity phải là số nguyên >= 1').toInt(),
+    body('quantity').isInt({ min: 1, max: 1000000 }).withMessage('quantity phải là số nguyên từ 1-1000000').toInt(),
   ],
   validate,
   controller.createOrder
