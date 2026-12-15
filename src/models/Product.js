@@ -31,6 +31,10 @@ const productSchema = new mongoose.Schema(
       required: true,
       default: 0,
       min: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: 'Tồn kho phải là số nguyên',
+      },
     },
     status: {
       type: String,

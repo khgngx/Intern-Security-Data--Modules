@@ -7,7 +7,20 @@ const start = async () => {
   await mongoose.connect(config.mongodbUri(), { serverSelectionTimeoutMS: 5000 });
   const server = app.listen(config.port, () => console.log(`Listening on :${config.port}`));
 
-  const shutdown = () => server.close(() => mongoose.disconnect().then(() => process.exit(0)));
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    server.close(() => {
+      mongoose
+        .disconnect()
+        .then(() => process.exit(0))
+        .catch((err) => {
+          console.error('Error during disconnect:', err.message);
+          process.exit(1);
+        });
+    });
+  };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 };
